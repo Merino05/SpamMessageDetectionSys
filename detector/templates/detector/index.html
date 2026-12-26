@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تشخیص پیام اسپم با هوش مصنوعی | پروژه جنگو و SQLite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --spam-text: #b91c1c;
+      --spam-bg: #fef2f2;
+      --spam-border: #fecaca;
+      --ham-text: #15803d;
+      --ham-bg: #f0fdf4;
+      --ham-border: #bbf7d0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Tahoma, "Vazirmatn", system-ui, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .meta {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .grid-two {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 780px) {
+      .grid-two {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    textarea, select, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    textarea:focus, select:focus, input[type="text"]:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.25);
+      border-color: var(--primary);
+    }
+
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+    }
+
+    .result-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid;
+    }
+
+    .result-spam {
+      background: var(--spam-bg);
+      border-color: var(--spam-border);
+      color: var(--spam-text);
+    }
+
+    .result-ham {
+      background: var(--ham-bg);
+      border-color: var(--ham-border);
+      color: var(--ham-text);
+    }
+
+    .result-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .result-sub {
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .tokens {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .notice {
+      padding: 10px 14px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: right;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .label-spam {
+      color: var(--spam-text);
+      font-weight: 600;
+    }
+
+    .label-ham {
+      color: var(--ham-text);
+      font-weight: 600;
+    }
+
+    .row-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    body {
+  font-family: "Vazirmatn", Tahoma, sans-serif;
+}
+  </style>
+  
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>سامانه تشخیص پیام اسپم (Naive Bayes)</h1>
+        <p class="meta">پروژه دانشگاهی هوش مصنوعی · متصل به پایگاه‌داده SQLite</p>
+      </div>
+      <div class="meta">
+        کل داده‌های آموزشی SQLite: <strong>{{ total_samples }}</strong>
+        · اسپم: <strong>{{ spam_samples }}</strong>
+        · عادی: <strong>{{ ham_samples }}</strong>
+        · <a href="/admin/" style="color: var(--primary); text-decoration: none;">پنل مدیریت SQLite</a>
+      </div>
+    </header>
+
+    {% if status_message %}
+      <div class="notice">{{ status_message }}</div>
+    {% endif %}
+
+    <div class="grid-two">
+      <!-- فرم تشخیص پیام -->
+      <section class="card">
+        <h2>بررسی پیام جدید با هوش مصنوعی</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="classify" />
+          <label for="message_text">متن پیامک یا ایمیل را وارد کنید:</label>
+          <textarea id="message_text" name="message_text" rows="4" placeholder="مثال: تبریک! شما برنده جایزه ۱۰ میلیونی شدید، روی لینک زیر کلیک کنید..." required>{{ entered_text }}</textarea>
+          <button type="submit">تحلیل و تشخیص پیام</button>
+        </form>
+
+        {% if result %}
+          <div class="result-box {% if result.is_spam %}result-spam{% else %}result-ham{% endif %}">
+            <div class="result-title">
+              {% if result.is_spam %}
+                نتیجه تشخیص: پیام اسپم (هرزنامه) است
+              {% else %}
+                نتیجه تشخیص: پیام عادی (معتبر) است
+              {% endif %}
+            </div>
+            <div class="result-sub">
+              احتمال اسپم: <strong>{{ result.spam_probability }}٪</strong>
+              · احتمال عادی: <strong>{{ result.ham_probability }}٪</strong>
+              · آموزش‌دیده با {{ result.dataset_count }} رکورد SQLite
+            </div>
+            {% if result.top_tokens %}
+              <div class="tokens">
+                کلمات کلیدی مؤثر:
+                {% for item in result.top_tokens %}
+                  {{ item.token }} ({{ item.direction }}){% if not forloop.last %} · {% endif %}
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+      </section>
+
+      <!-- فرم افزودن داده آموزشی به SQLite -->
+      <section class="card">
+        <h2>افزودن داده آموزشی به SQLite</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add_sample" />
+          <label for="sample_text">متن نمونه برای آموزش مدل:</label>
+          <textarea id="sample_text" name="sample_text" rows="3" placeholder="یک پیام نمونه وارد کنید..." required></textarea>
+          <label for="sample_label">برچسب واقعی پیام:</label>
+          <select id="sample_label" name="sample_label">
+            <option value="spam">اسپم (Spam)</option>
+            <option value="ham">عادی (Ham)</option>
+          </select>
+          <button type="submit" class="btn-secondary">ذخیره در SQLite</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- جدول تاریخچه پیام‌های بررسی‌شده -->
+    <section class="card">
+      <div class="row-header">
+        <h2>تاریخچه پیام‌های ذخیره‌شده در SQLite</h2>
+        {% if recent_checks %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="clear_history" />
+            <button type="submit" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;">پاک کردن تاریخچه</button>
+          </form>
+        {% endif %}
+      </div>
+
+      {% if recent_checks %}
+        <table>
+          <thead>
+            <tr>
+              <th>متن پیام</th>
+              <th>تشخیص مدل</th>
+              <th>احتمال اسپم</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in recent_checks %}
+              <tr>
+                <td>{{ item.text|truncatechars:90 }}</td>
+                <td>
+                  {% if item.is_spam %}
+                    <span class="label-spam">اسپم</span>
+                  {% else %}
+                    <span class="label-ham">عادی</span>
+                  {% endif %}
+                </td>
+                <td>{{ item.spam_probability }}٪</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="meta">هنوز پیامی بررسی نشده است. یک متن در کادر بالا وارد کنید تا نتیجه در SQLite ثبت شود.</p>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>
